@@ -1,0 +1,15 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- ചെക്കേർഡ് ഫ്ലാഗ് -->
+    <path android:fillColor="#FFFFFF" android:pathData="M24,26h30v8h-30z"/>
+    <path android:fillColor="#000000" android:pathData="M24,26h10v8h-10z M44,26h10v8h-10z"/>
+    <path android:fillColor="#000000" android:pathData="M34,34h10v8h-10z M54,34h10v8h-10z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M24,34h10v8h-10z M44,34h10v8h-10z"/>
+    <path android:fillColor="#FFD54A" android:pathData="M64,26h4v40h-4z"/>
+    <!-- കാർ -->
+    <path android:fillColor="#E8202A" android:pathData="M28,74l6,-12h40l6,12v10h-52z"/>
+    <path android:fillColor="#0E1424" android:pathData="M38,64h32l3,8h-38z"/>
+    <path android:fillColor="#FFE14A" android:pathData="M31,76h9v4h-9z M68,76h9v4h-9z"/>
+    <path android:fillColor="#111111" android:pathData="M30,84h10v6h-10z M68,84h10v6h-10z"/>
+</vector>
