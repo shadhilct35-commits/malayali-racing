@@ -181,7 +181,7 @@ function renderWorld(c, W, H, pos, camXo, cars) {
       const clipped = s.clip < sy;
       if (clipped) { c.save(); c.beginPath(); c.rect(0, 0, W, s.clip); c.clip(); }
       c.globalAlpha = fade;
-      drawCar(c, sx, sy, w, car.color, { brake: car.brake, spoiler: car.spoiler, plate: car.plate });
+      drawCar(c, sx, sy, w, car.color, { brake: car.brake, spoiler: car.spoiler, plate: car.plate, style: car.style });
       c.globalAlpha = 1;
       if (clipped) c.restore();
     }

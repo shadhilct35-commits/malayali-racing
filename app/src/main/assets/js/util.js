@@ -32,7 +32,13 @@ const CARS = [
   { name: 'Kadum Yellow', color: '#f2c21b', price: 3000 },
   { name: 'Pachila Green', color: '#17a34a', price: 5000 },
   { name: 'Pearl White', color: '#e9edf5', price: 5000 },
-  { name: 'Night Black', color: '#2a2d36', price: 8000 }
+  { name: 'Night Black', color: '#2a2d36', price: 8000 },
+  { name: 'Orange Blaze', color: '#ff7a12', price: 6000, style: 1 },
+  { name: 'Turk GT', color: '#3ec9c8', price: 8000, style: 2 },
+  { name: 'White Falcon', color: '#eef1f6', price: 10000, style: 3 },
+  { name: 'Red Wedge', color: '#c4151c', price: 12000, style: 4 },
+  { name: 'Snow Coupe', color: '#f3f5f9', price: 15000, style: 5 },
+  { name: 'Night Hyper', color: '#161d3a', price: 20000, style: 6 }
 ];
 const BOT_COLORS = ['#1f6fe5', '#f2c21b', '#17a34a', '#e9edf5', '#ff7a1a', '#7c3aed', '#06b6d4', '#e32230'];
 const BOT_NAMES = ['RacerFaisal', 'SpeedKing', 'Mallu_Boy', 'KochiRider', 'Thrissur_Thug', 'Calicut_Drift',
@@ -43,7 +49,7 @@ const Save = {
   KEY: 'malayali_racing_v1', d: null,
   def() {
     return {
-      coins: 2500, gems: 50, name: 'Racer' + rndi(100, 999), car: 0, owned: [0],
+      coins: 2500, gems: 50, name: 'Racer' + rndi(100, 999), avatar: '', car: 0, owned: [0],
       sfx: true, music: true, vib: true, gfx: 1, server: '', best: [], races: 0, wins: 0,
       daily: { last: '', streak: 0 }
     };

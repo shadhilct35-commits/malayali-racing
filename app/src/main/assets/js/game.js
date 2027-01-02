@@ -17,7 +17,7 @@ function newRacer(o) {
   return {
     id: o.id || 0, name: o.name, color: o.color, z: 0, x: 0, speed: 0, finished: false, fTime: null,
     isMe: !!o.isMe, bot: !!o.bot, remote: !!o.remote, skill: o.skill || 1, lane: 0, brake: false, left: false, rank: 0,
-    rd: 0, rx: 0, rv: 0, rt: 0, steer: 0, plate: 'MALAYALI', spoiler: true, lap: 1
+    rd: 0, rx: 0, rv: 0, rt: 0, steer: 0, plate: 'MALAYALI', spoiler: true, lap: 1, style: o.style || 0
   };
 }
 function startRace(o) {
@@ -31,13 +31,13 @@ function startRace(o) {
     let bi = 0;
     for (let k = 0; k < n; k++) {
       let r;
-      if (k === mySlot) r = newRacer({ id: 1, name: Save.d.name, color: CARS[Save.d.car].color, isMe: true });
+      if (k === mySlot) r = newRacer({ id: 1, name: Save.d.name, color: CARS[Save.d.car].color, style: CARS[Save.d.car].style, isMe: true });
       else { r = newRacer({ id: 100 + k, name: names[bi], color: cols[bi % cols.length], bot: true, skill: rnd(0.8, 0.97) }); r.lane = rnd(-0.6, 0.6); bi++; }
       r.slot = k; G.racers.push(r);
     }
   } else {
     o.order.forEach((p, k) => {
-      const r = newRacer({ id: p.id, name: p.name, color: CARS[clamp(p.car | 0, 0, CARS.length - 1)].color, isMe: p.id === Net.you, remote: p.id !== Net.you });
+      const r = newRacer({ id: p.id, name: p.name, color: CARS[clamp(p.car | 0, 0, CARS.length - 1)].color, style: CARS[clamp(p.car | 0, 0, CARS.length - 1)].style, isMe: p.id === Net.you, remote: p.id !== Net.you });
       r.slot = k; G.racers.push(r);
     });
   }
@@ -222,7 +222,7 @@ function drawRaceWorld(c, W, H) {
     for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU + G.time * 0.3, r0 = H * 0.55 + (i * 37 % 40), r1 = r0 + 60 + sp * 60; c.beginPath(); c.moveTo(W / 2 + Math.cos(a) * r0 * 1.6, H * 0.5 + Math.sin(a) * r0); c.lineTo(W / 2 + Math.cos(a) * r1 * 1.6, H * 0.5 + Math.sin(a) * r1); c.stroke(); }
   }
   drawSmoke(c, G.smoke);
-  drawCar(c, W / 2, H - 52 + G.bounce, 340, me.color, { plate: 'MALAYALI', spoiler: true, brake: G.brakeOn, tilt: me.steer * 0.035, glow: 'rgba(80,140,255,0.35)' });
+  drawCar(c, W / 2, H - 52 + G.bounce, 340, me.color, { plate: 'MALAYALI', spoiler: true, style: me.style, brake: G.brakeOn, tilt: me.steer * 0.035, glow: 'rgba(80,140,255,0.35)' });
   c.restore();
 }
 

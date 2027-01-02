@@ -42,6 +42,8 @@ const Ui = {
   isDown(id) { return this.pressed === id; }
 };
 
+const Shop = { scroll: 0, vel: 0, startX: null, lastX: 0 };
+
 /* ---------- ഇൻപുട്ട് ---------- */
 const Input = {
   ptr: new Map(), keys: {}, zones: null,
@@ -68,12 +70,20 @@ function toLogical(e) {
 window.addEventListener('pointerdown', e => {
   e.preventDefault(); Snd.init(); Snd.resume();
   const p = toLogical(e); Input.ptr.set(e.pointerId, p);
+  Shop.startX = p.x; Shop.lastX = p.x; Shop.vel = 0;
   if (Scr.cur === 'loading') { Loading.tap(); return; }
   Ui.down(p.x, p.y, e.pointerId);
 }, { passive: false });
-window.addEventListener('pointermove', e => { if (Input.ptr.has(e.pointerId)) { e.preventDefault(); Input.ptr.set(e.pointerId, toLogical(e)); } }, { passive: false });
+window.addEventListener('pointermove', e => {
+  if (Input.ptr.has(e.pointerId)) {
+    e.preventDefault(); const p = toLogical(e); Input.ptr.set(e.pointerId, p);
+    if (Scr.cur === 'shop' && Shop.startX != null) { const d = Shop.lastX - p.x; Shop.scroll += d; Shop.vel = d; Shop.lastX = p.x; }
+  }
+}, { passive: false });
 function pEnd(e) {
   const p = toLogical(e); Input.ptr.delete(e.pointerId);
+  if (Scr.cur === 'shop' && Shop.startX != null && Math.abs(p.x - Shop.startX) > 14) { Shop.startX = null; Ui.pressed = null; return; }
+  Shop.startX = null;
   if (e.type === 'pointerup') Ui.up(p.x, p.y, e.pointerId); else if (Ui.pid === e.pointerId) Ui.pressed = null;
 }
 window.addEventListener('pointerup', pEnd); window.addEventListener('pointercancel', pEnd);
@@ -228,9 +238,13 @@ S.menu = function (c, W, H, dt) {
   });
   txt(c, "Let's Race...", 70, H - 78, 50, '#fff', { italic: true, weight: 700, align: 'left', shadow: 3 });
   c.strokeStyle = '#ffd60a'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(72, H - 46); c.quadraticCurveTo(160, H - 58, 300, H - 48); c.stroke();
-  txt(c, Save.d.name, 60, 535, 26, '#fff', { align: 'left', weight: 700, shadow: 2 });
-  txt(c, 'Races ' + (Save.d.races || 0) + '   Wins ' + (Save.d.wins || 0), 60, 565, 20, '#bcd0ff', { align: 'left', weight: 600 });
-  btn(c, 'editname', 60 + Math.min(260, (function () { c.font = '700 26px ' + FONT; return c.measureText(Save.d.name).width; })()) + 14, 518, 36, 34, 8, 'dark', () => askText('name', 'Player name', Save.d.name, 14), (c, x, y, w, h) => Icon.edit(c, x + w / 2, y + h / 2, 22, '#fff'));
+  btn(c, 'profile', 60, 512, 330, 84, 20, 'dark', () => Scr.go('profile'), (c, x, y, w, h) => {
+    c.fillStyle = '#ffd24a'; c.beginPath(); c.arc(x + 44, y + h / 2, 33, 0, TAU); c.fill();
+    drawAvatar(c, x + 44, y + h / 2, 29);
+    txt(c, Save.d.name, x + 92, y + 30, 26, '#fff', { align: 'left', weight: 800, shadow: 2 });
+    txt(c, 'Races ' + (Save.d.races || 0) + '  Wins ' + (Save.d.wins || 0), x + 92, y + 58, 19, '#bcd0ff', { align: 'left', weight: 600 });
+    Icon.edit(c, x + w - 32, y + h / 2, 24, '#fff');
+  });
   currencyBar(c, W, 20);
   btn(c, 'gear', W - 124, 20, 76, 52, 26, 'dark', () => Scr.go('settings'), (c, x, y, w, h) => Icon.gear(c, x + w / 2, y + h / 2, 34, '#fff'));
   const items = [['LEADERBOARD', 'trophy', () => Scr.go('leaders')], ['DAILY REWARDS', 'gift', () => Scr.go('daily')], ['SHOP', 'cart', () => Scr.go('shop')], ['SETTINGS', 'gear', () => Scr.go('settings')],
@@ -347,24 +361,138 @@ S.join = function (c, W, H, dt) {
 S.shop = function (c, W, H, dt) {
   Demo.update(dt); Demo.draw(c, W, H); dim(c, W, H, 0.62);
   header(c, W, 'SHOP  •  CARS'); currencyBar(c, W, 16);
-  const cw = 360, ch = 262, gx = 28, x0 = W / 2 - (3 * cw + 2 * gx) / 2;
+  const cw = 380, ch = 330, gx = 30, m = 60, n = CARS.length, total = m * 2 + n * cw + (n - 1) * gx;
+  const maxS = Math.max(0, total - W);
+  if (Shop.startX == null) { Shop.scroll += Shop.vel; Shop.vel *= 0.93; if (Math.abs(Shop.vel) < 0.3) Shop.vel = 0; }
+  Shop.scroll = clamp(Shop.scroll, 0, maxS);
+  const y = 130;
   CARS.forEach((car, i) => {
-    const x = x0 + (i % 3) * (cw + gx), y = 108 + Math.floor(i / 3) * (ch + 22);
+    const x = m + i * (cw + gx) - Shop.scroll;
+    if (x > W + 10 || x + cw < -10) return;
     const owned = Save.d.owned.indexOf(i) >= 0, sel = Save.d.car === i;
     panel(c, x, y, cw, ch, 18, sel ? BTN.green : BTN.dark);
-    c.fillStyle = 'rgba(255,255,255,0.05)'; rr(c, x + 12, y + 12, cw - 24, 140, 12); c.fill();
-    drawCar(c, x + cw / 2, y + 138, 190, car.color, { plate: 'MALAYALI', spoiler: true, glow: 'rgba(90,150,255,.4)' });
-    txt(c, car.name, x + cw / 2, y + 170, 24, '#fff', { weight: 800 });
-    btn(c, 'car' + i, x + 40, y + 188, cw - 80, 56, 14, sel ? 'gray' : owned ? 'blue' : 'gold', () => {
+    c.fillStyle = 'rgba(255,255,255,0.05)'; rr(c, x + 12, y + 12, cw - 24, 170, 12); c.fill();
+    drawCar(c, x + cw / 2, y + 168, 250, car.color, { plate: 'MALAYALI', spoiler: true, style: car.style, glow: 'rgba(90,150,255,.4)' });
+    txt(c, car.name, x + cw / 2, y + 212, 28, '#fff', { weight: 800 });
+    btn(c, 'car' + i, x + 40, y + 236, cw - 80, 70, 14, sel ? 'gray' : owned ? 'blue' : 'gold', () => {
       if (sel) return;
       if (owned) { Save.d.car = i; Save.save(); Snd.ok(); return; }
       if (Save.d.coins >= car.price) { Save.d.coins -= car.price; Save.d.owned.push(i); Save.d.car = i; Save.save(); Snd.coin(); Toast.show(car.name + ' unlocked!'); }
       else { Snd.err(); Toast.show('Not enough coins'); }
     }, (c, x, y, w, h) => {
-      if (sel) txt(c, 'SELECTED', x + w / 2, y + h / 2, 26, '#fff', { weight: 900 });
-      else if (owned) txt(c, 'SELECT', x + w / 2, y + h / 2, 26, '#fff', { weight: 900 });
-      else { Icon.coin(c, x + w / 2 - 62, y + h / 2, 32); txt(c, fmtNum(car.price) + '  BUY', x + w / 2 + 14, y + h / 2, 26, '#3a2000', { weight: 900 }); }
+      if (sel) txt(c, 'SELECTED', x + w / 2, y + h / 2, 28, '#fff', { weight: 900 });
+      else if (owned) txt(c, 'SELECT', x + w / 2, y + h / 2, 28, '#fff', { weight: 900 });
+      else { Icon.coin(c, x + w / 2 - 70, y + h / 2, 34); txt(c, fmtNum(car.price) + '  BUY', x + w / 2 + 16, y + h / 2, 28, '#3a2000', { weight: 900 }); }
     });
+  });
+  // സ്വൈപ്പ് സൂചന
+  txt(c, '◀  SWIPE LEFT / RIGHT  ▶', W / 2, y + ch + 50, 26, 'rgba(255,255,255,.75)', { weight: 800, italic: true });
+  const bw = 360, bx = W / 2 - bw / 2, by = y + ch + 82;
+  c.fillStyle = 'rgba(255,255,255,.18)'; rr(c, bx, by, bw, 8, 4); c.fill();
+  const th = Math.max(40, bw * W / total); c.fillStyle = '#ffd24a'; rr(c, bx + (bw - th) * (maxS ? Shop.scroll / maxS : 0), by, th, 8, 4); c.fill();
+};
+
+/* ---------- പ്രൊഫൈൽ ---------- */
+const Profile = {
+  img: null,
+  load() {
+    this.img = null;
+    if (!Save.d.avatar) return;
+    const im = new Image(); im.onload = () => { this.img = im; }; im.src = Save.d.avatar;
+  },
+  stats() {
+    const d = Save.d, races = d.races || 0, wins = d.wins || 0, xp = races * 120 + wins * 180;
+    const best = (d.best && d.best.length) ? d.best[0].t : null;
+    return { races, wins, rate: races ? Math.round(wins * 100 / races) : 0, level: 1 + Math.floor(xp / 1000), xp: xp % 1000, need: 1000, best };
+  },
+  pick() {
+    try {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+      inp.onchange = () => {
+        const f = inp.files && inp.files[0]; if (!f) return;
+        const fr = new FileReader();
+        fr.onload = () => {
+          const im = new Image();
+          im.onload = () => {
+            const S2 = 192, cv2 = document.createElement('canvas'); cv2.width = cv2.height = S2;
+            const k = Math.min(im.width, im.height), sx = (im.width - k) / 2, sy = (im.height - k) / 2;
+            cv2.getContext('2d').drawImage(im, sx, sy, k, k, 0, 0, S2, S2);
+            Save.d.avatar = cv2.toDataURL('image/jpeg', 0.85); Save.save(); Profile.load(); Toast.show('Photo saved');
+          };
+          im.onerror = () => Toast.show('Could not read photo');
+          im.src = fr.result;
+        };
+        fr.readAsDataURL(f);
+      };
+      inp.click();
+    } catch (e) { Toast.show('Gallery not available'); }
+  }
+};
+Profile.load();
+function drawAvatar(c, cx, cy, r) {
+  c.save(); c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.clip();
+  if (Profile.img) c.drawImage(Profile.img, cx - r, cy - r, r * 2, r * 2);
+  else {
+    const g = c.createLinearGradient(0, cy - r, 0, cy + r); g.addColorStop(0, '#9fd6ff'); g.addColorStop(1, '#4f9be0');
+    c.fillStyle = g; c.fillRect(cx - r, cy - r, r * 2, r * 2);
+    Icon.person(c, cx, cy + r * 0.12, r * 1.5, '#ffffff');
+  }
+  c.restore();
+}
+const WOOD = ['#b9793a', '#6e3f17', '#ffd9a0'], CREAM = ['#fbf0d6', '#ecd9a8', '#b98a45'];
+function woodBar(c, x, y, w, h, label, size) {
+  panel(c, x, y, w, h, 12, WOOD); txt(c, label, x + w / 2, y + h / 2 + 1, size || 28, '#ffe9b8', { weight: 900, shadow: 2 });
+}
+S.profile = function (c, W, H, dt) {
+  Demo.update(dt); Demo.draw(c, W, H); dim(c, W, H, 0.3);
+  header(c, W, 'PROFILE');
+  const st = Profile.stats(), lw = Math.min(520, W * 0.4), lx = 50, ly = 105, lh = 580;
+  // ഇടത് പാനൽ
+  c.fillStyle = 'rgba(255,255,255,.22)'; rr(c, lx, ly, lw, lh, 26); c.fill(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 3; c.stroke();
+  const ax = lx + lw / 2, ay = ly + 150, ar = 100;
+  c.fillStyle = '#8a4f1e'; c.beginPath(); c.arc(ax, ay, ar + 12, 0, TAU); c.fill();
+  drawAvatar(c, ax, ay, ar);
+  Ui.hit('avatar', ax - ar, ay - ar, ar * 2, ar * 2, () => Profile.pick());
+  const bx = ax + ar * 0.72, by = ay + ar * 0.72;
+  c.fillStyle = '#fbf0d6'; c.strokeStyle = '#8a4f1e'; c.lineWidth = 4; c.beginPath(); c.arc(bx, by, 32, 0, TAU); c.fill(); c.stroke();
+  c.fillStyle = '#6e3f17'; rr(c, bx - 16, by - 9, 32, 22, 5); c.fill(); c.fillStyle = '#fbf0d6'; c.beginPath(); c.arc(bx, by + 2, 7, 0, TAU); c.fill();
+  // പേര്
+  const nw = lw - 120, nx = lx + 60, ny = ly + 295;
+  btn(c, 'pname', nx, ny, nw, 66, 16, CREAM, () => askText('name', 'Player name', Save.d.name, 14), (c, x, y, w, h) => {
+    txt(c, Save.d.name, x + w / 2 - 14, y + h / 2, 34, '#3b2410', { weight: 900 });
+    Icon.edit(c, x + w - 34, y + h / 2, 26, '#6e3f17');
+  });
+  txt(c, 'Tap to Edit Name', ax, ny + 90, 20, '#fff', { weight: 600, shadow: 2 });
+  // ലെവൽ
+  const lvY = ly + 420; panel(c, lx + 30, lvY, lw - 60, 54, 14, WOOD);
+  txt(c, 'LEVEL ' + st.level, lx + 100, lvY + 28, 22, '#ffe9b8', { weight: 900 });
+  c.fillStyle = '#2b1a0a'; rr(c, lx + 178, lvY + 13, lw - 60 - 168, 28, 14); c.fill();
+  c.fillStyle = '#39c24b'; rr(c, lx + 180, lvY + 15, Math.max(10, (lw - 60 - 172) * st.xp / st.need), 24, 12); c.fill();
+  txt(c, st.xp + ' / ' + st.need + ' XP', lx + 178 + (lw - 60 - 168) / 2, lvY + 28, 17, '#fff', { weight: 800, shadow: 2 });
+  btn(c, 'gallery', lx + 60, ly + 495, lw - 120, 62, 16, CREAM, () => Profile.pick(), (c, x, y, w, h) => {
+    txt(c, 'GALLERY PHOTO', x + w / 2, y + h / 2, 26, '#3b2410', { weight: 900 });
+  });
+  // വലത് പാനലുകൾ
+  const rx = lx + lw + 40, rw = W - rx - 50, pad = 18;
+  woodBar(c, rx, ly, rw, 50, 'GAME STATISTICS');
+  panel(c, rx, ly + 52, rw, 232, 16, CREAM);
+  const cw2 = (rw - pad * 3) / 2, cells = [['MATCHES PLAYED', fmtNum(st.races)], ['VICTORIES', fmtNum(st.wins)], ['WIN RATE', st.rate + '%'], ['BEST TIME', st.best == null ? '--' : fmtTime(st.best)]];
+  cells.forEach((cl, i) => {
+    const x = rx + pad + (i % 2) * (cw2 + pad), y = ly + 52 + 20 + Math.floor(i / 2) * 102;
+    c.fillStyle = 'rgba(255,255,255,.55)'; rr(c, x, y, cw2, 90, 12); c.fill();
+    txt(c, cl[0], x + cw2 / 2, y + 24, 19, '#7a5526', { weight: 800 });
+    txt(c, cl[1], x + cw2 / 2, y + 60, 38, '#2b1a0a', { weight: 900 });
+  });
+  woodBar(c, rx, ly + 310, rw, 50, 'BEST RACES');
+  panel(c, rx, ly + 362, rw, 218, 16, CREAM);
+  const best = (Save.d.best || []).slice(0, 4);
+  if (!best.length) txt(c, 'Finish a race to see your best times', rx + rw / 2, ly + 470, 24, '#7a5526', { weight: 700, italic: true });
+  best.forEach((b, i) => {
+    const y = ly + 362 + 20 + i * 46;
+    c.fillStyle = i % 2 ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.6)'; rr(c, rx + 16, y, rw - 32, 40, 10); c.fill();
+    txt(c, '#' + (i + 1), rx + 50, y + 21, 22, '#7a5526', { weight: 900 });
+    txt(c, fmtTime(b.t), rx + 150, y + 21, 24, '#2b1a0a', { weight: 900, align: 'left' });
+    txt(c, ordinal(b.rank) + ' of ' + b.n + (b.mode === 'mp' ? '  •  Online' : '  •  Solo'), rx + rw - 30, y + 21, 20, '#5b3a17', { weight: 700, align: 'right' });
   });
 };
 

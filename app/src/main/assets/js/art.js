@@ -22,6 +22,7 @@ function txt(c, s, x, y, size, fill, o) {
 /* ---------- കാർ (പിന്നിൽ നിന്നുള്ള കാഴ്ച) ---------- */
 function drawCar(c, cx, by, w, col, o) {
   o = o || {};
+  if (o.style) return drawSuper(c, cx, by, w, col, o);
   const u = w, small = w < 70;
   c.save(); c.translate(cx, by); if (o.tilt) c.rotate(o.tilt);
   c.fillStyle = 'rgba(0,0,0,0.38)'; c.beginPath(); c.ellipse(0, 0, u * 0.57, u * 0.075, 0, 0, TAU); c.fill();
@@ -56,8 +57,8 @@ function drawCar(c, cx, by, w, col, o) {
     c.lineTo(-u * 0.03, -u * 0.615); c.lineTo(-u * 0.14, -u * 0.615); c.closePath(); c.fill();
   }
   // ടെയിൽ ലൈറ്റ്
-  const lc = o.brake ? '#ff5a4d' : '#ff2a2a';
-  c.fillStyle = o.brake ? 'rgba(255,40,40,0.5)' : 'rgba(255,40,40,0.28)';
+  const lc = o.brake ? '#ff5a4d' : '#8e1616';
+  c.fillStyle = o.brake ? 'rgba(255,40,40,0.55)' : 'rgba(120,20,20,0.35)';
   rr(c, -u * 0.5, -u * 0.44, u * 0.38, u * 0.16, u * 0.04); c.fill();
   rr(c, u * 0.12, -u * 0.44, u * 0.38, u * 0.16, u * 0.04); c.fill();
   c.fillStyle = lc;
@@ -317,4 +318,96 @@ function drawBackdrop(c, W, H, off, t) {
 function drawSmoke(c, list) {
   for (const p of list) { c.globalAlpha = Math.max(0, p.life) * 0.55; c.fillStyle = p.col || '#e8e8f0'; c.beginPath(); c.arc(p.x, p.y, p.r, 0, TAU); c.fill(); }
   c.globalAlpha = 1;
+}
+
+
+/* ---------- സ്പോർട്സ് കാറുകൾ (style 1..6) - ബ്രേക്ക് അമർത്തിയാൽ മാത്രം ടെയിൽലൈറ്റ് കത്തും ---------- */
+const SUPER = {
+  1: { accent: '#1fae4a', wing: 'big', lights: 'round3', ex: 'single', roof: null },
+  2: { accent: null, wing: 'big', lights: 'slim', ex: 'dual', roof: null },
+  3: { accent: '#e0262f', wing: 'none', lights: 'slim', ex: 'diff', roof: null, grille: true },
+  4: { accent: null, wing: 'wide', lights: 'hex', ex: 'quad1', roof: '#15161c', cover: true },
+  5: { accent: null, wing: 'lip', lights: 'slim', ex: 'four', roof: '#15161c' },
+  6: { accent: '#3aa0ff', wing: 'duck', lights: 'bar', ex: 'none', roof: null, cover: true, engine: true }
+};
+function drawSuper(c, cx, by, w, col, o) {
+  const sp = SUPER[o.style] || SUPER[1], u = w, small = w < 70, on = !!o.brake;
+  const dark = shade(col, -0.55), light = shade(col, 0.35), roofc = sp.roof || col;
+  c.save(); c.translate(cx, by); if (o.tilt) c.rotate(o.tilt);
+  c.fillStyle = 'rgba(0,0,0,0.38)'; c.beginPath(); c.ellipse(0, 0, u * 0.57, u * 0.075, 0, 0, TAU); c.fill();
+  if (o.glow) {
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, u * 0.7); g.addColorStop(0, o.glow); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.save(); c.scale(1, 0.22); c.fillStyle = g; c.beginPath(); c.arc(0, 0, u * 0.7, 0, TAU); c.fill(); c.restore();
+  }
+  // ടയറുകൾ
+  c.fillStyle = '#0b0b0e';
+  rr(c, -u * 0.52, -u * 0.22, u * 0.19, u * 0.22, u * 0.03); c.fill();
+  rr(c, u * 0.33, -u * 0.22, u * 0.19, u * 0.22, u * 0.03); c.fill();
+  // ഡിഫ്യൂസർ / താഴത്തെ ബമ്പർ
+  c.fillStyle = '#121216'; c.beginPath();
+  c.moveTo(-u * 0.45, -u * 0.04); c.lineTo(u * 0.45, -u * 0.04); c.lineTo(u * 0.5, -u * 0.24); c.lineTo(-u * 0.5, -u * 0.24); c.closePath(); c.fill();
+  if (!small) { c.strokeStyle = 'rgba(255,255,255,.1)'; c.lineWidth = Math.max(1, u * 0.006);
+    for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(i * u * 0.1, -u * 0.05); c.lineTo(i * u * 0.105, -u * 0.2); c.stroke(); } }
+  // ബോഡി
+  if (small) c.fillStyle = col; else { const g = c.createLinearGradient(0, -u * 0.47, 0, -u * 0.2); g.addColorStop(0, light); g.addColorStop(1, col); c.fillStyle = g; }
+  c.beginPath(); c.moveTo(-u * 0.52, -u * 0.2); c.lineTo(u * 0.52, -u * 0.2); c.lineTo(u * 0.5, -u * 0.36);
+  c.quadraticCurveTo(u * 0.47, -u * 0.46, u * 0.36, -u * 0.47); c.lineTo(-u * 0.36, -u * 0.47);
+  c.quadraticCurveTo(-u * 0.47, -u * 0.46, -u * 0.5, -u * 0.36); c.closePath(); c.fill();
+  // ക്യാബിൻ
+  c.fillStyle = roofc; c.beginPath(); c.moveTo(-u * 0.36, -u * 0.46); c.lineTo(u * 0.36, -u * 0.46);
+  c.lineTo(u * 0.26, -u * 0.64); c.lineTo(-u * 0.26, -u * 0.64); c.closePath(); c.fill();
+  c.fillStyle = '#0a0e1a'; c.beginPath(); c.moveTo(-u * 0.31, -u * 0.48); c.lineTo(u * 0.31, -u * 0.48);
+  c.lineTo(u * 0.225, -u * 0.61); c.lineTo(-u * 0.225, -u * 0.61); c.closePath(); c.fill();
+  if (sp.engine && !small) { c.fillStyle = '#d9641c'; rr(c, -u * 0.12, -u * 0.58, u * 0.24, u * 0.08, u * 0.01); c.fill(); }
+  if (!small) { c.fillStyle = 'rgba(255,255,255,0.13)'; c.beginPath(); c.moveTo(-u * 0.2, -u * 0.48); c.lineTo(-u * 0.08, -u * 0.48); c.lineTo(-u * 0.03, -u * 0.61); c.lineTo(-u * 0.14, -u * 0.61); c.closePath(); c.fill(); }
+  // അലങ്കാരം
+  if (o.style === 1 && !small) { // പച്ച ജ്വാല
+    c.fillStyle = sp.accent; c.beginPath(); c.moveTo(-u * 0.5, -u * 0.3); c.lineTo(-u * 0.32, -u * 0.38); c.lineTo(-u * 0.4, -u * 0.27); c.lineTo(-u * 0.26, -u * 0.31); c.lineTo(-u * 0.5, -u * 0.22); c.closePath(); c.fill();
+  }
+  if (o.style === 3) { c.fillStyle = sp.accent; c.fillRect(-u * 0.07, -u * 0.47, u * 0.05, u * 0.03); c.fillRect(u * 0.07, -u * 0.47, u * 0.05, u * 0.03); }
+  if (sp.cover) { c.fillStyle = 'rgba(8,10,16,.85)'; c.beginPath(); c.moveTo(-u * 0.3, -u * 0.22); c.lineTo(u * 0.3, -u * 0.22); c.lineTo(u * 0.24, -u * 0.44); c.lineTo(-u * 0.24, -u * 0.44); c.closePath(); c.fill(); }
+  if (sp.grille && !small) { c.fillStyle = '#17181d'; rr(c, -u * 0.3, -u * 0.3, u * 0.6, u * 0.09, u * 0.01); c.fill(); }
+  // ടെയിൽലൈറ്റ്
+  const lit = '#ff3b2f', off = o.style === 6 ? '#5a1212' : '#8a1a1a';
+  c.fillStyle = on ? lit : off;
+  if (on && !small) { c.shadowColor = '#ff2a1a'; c.shadowBlur = u * 0.07; }
+  if (sp.lights === 'round3') {
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(s * (u * 0.2 + i * u * 0.085), -u * 0.37, u * 0.04, 0, TAU); c.fill(); }
+  } else if (sp.lights === 'slim') {
+    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * u * 0.14, -u * 0.37); c.lineTo(s * u * 0.46, -u * 0.4); c.lineTo(s * u * 0.46, -u * 0.35); c.lineTo(s * u * 0.14, -u * 0.34); c.closePath(); c.fill(); }
+  } else if (sp.lights === 'hex') {
+    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * u * 0.14, -u * 0.36); c.lineTo(s * u * 0.2, -u * 0.41); c.lineTo(s * u * 0.44, -u * 0.41); c.lineTo(s * u * 0.48, -u * 0.36); c.lineTo(s * u * 0.44, -u * 0.31); c.lineTo(s * u * 0.2, -u * 0.31); c.closePath(); c.fill(); }
+  } else { // ഒറ്റ നീളൻ ബാർ
+    rr(c, -u * 0.44, -u * 0.37, u * 0.88, u * 0.03, u * 0.012); c.fill();
+    c.fillRect(-u * 0.44, -u * 0.37, u * 0.03, u * 0.07); c.fillRect(u * 0.41, -u * 0.37, u * 0.03, u * 0.07);
+  }
+  c.shadowBlur = 0;
+  // വിംഗ്
+  if (sp.wing !== 'none') {
+    c.fillStyle = '#101116';
+    if (sp.wing === 'big' || sp.wing === 'wide') {
+      const ww = sp.wing === 'wide' ? 1.08 : 0.98;
+      c.fillRect(-u * 0.3, -u * 0.52, u * 0.03, u * 0.08); c.fillRect(u * 0.27, -u * 0.52, u * 0.03, u * 0.08);
+      rr(c, -u * ww / 2, -u * 0.6, u * ww, u * 0.07, u * 0.015); c.fill();
+      c.fillStyle = col; c.fillRect(-u * ww / 2, -u * 0.6, u * ww, u * 0.022);
+    } else if (sp.wing === 'duck') {
+      rr(c, -u * 0.38, -u * 0.58, u * 0.76, u * 0.04, u * 0.015); c.fill();
+    } else { rr(c, -u * 0.3, -u * 0.49, u * 0.6, u * 0.025, u * 0.01); c.fill(); }
+  }
+  // എക്സോസ്റ്റ്
+  if (!small && sp.ex !== 'none') {
+    const ring = (x, y, r) => { c.fillStyle = '#23232a'; c.strokeStyle = '#a3a3ae'; c.lineWidth = Math.max(1, u * 0.01); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.stroke(); };
+    if (sp.ex === 'single') ring(-u * 0.27, -u * 0.12, u * 0.04);
+    else if (sp.ex === 'dual') { ring(-u * 0.07, -u * 0.12, u * 0.04); ring(u * 0.07, -u * 0.12, u * 0.04); }
+    else if (sp.ex === 'diff') { ring(-u * 0.05, -u * 0.11, u * 0.025); ring(u * 0.05, -u * 0.11, u * 0.025); }
+    else if (sp.ex === 'quad1') { ring(-u * 0.05, -u * 0.12, u * 0.03); ring(u * 0.05, -u * 0.12, u * 0.03); }
+    else { ring(-u * 0.32, -u * 0.12, u * 0.028); ring(-u * 0.24, -u * 0.12, u * 0.028); ring(u * 0.24, -u * 0.12, u * 0.028); ring(u * 0.32, -u * 0.12, u * 0.028); }
+  }
+  // നമ്പർ പ്ലേറ്റ്
+  if (o.plate && u > 40) {
+    c.fillStyle = '#f4f4f4'; rr(c, -u * 0.15, -u * 0.26, u * 0.3, u * 0.07, u * 0.012); c.fill();
+    c.strokeStyle = '#333'; c.lineWidth = Math.max(1, u * 0.006); c.stroke();
+    if (u > 130) txt(c, o.plate, 0, -u * 0.225, u * 0.045, '#1b3fa8', { weight: 800 });
+  }
+  c.restore();
 }
